@@ -1,0 +1,681 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vocab Gym: 統測單字特訓班</title>
+    <!-- React & Tailwind -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Nunito:wght@400;700;900&family=Noto+Sans+TC:wght@400;500;700&display=swap');
+        
+        body {
+            font-family: 'Nunito', 'Noto Sans TC', sans-serif;
+            background-color: #E0F2FE; /* Light Blue background */
+            overscroll-behavior: none;
+            user-select: none;
+        }
+
+        .card-shadow {
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+        }
+
+        .btn-press {
+            transition: all 0.1s;
+        }
+        .btn-press:active {
+            transform: scale(0.95);
+        }
+
+        /* 關鍵字模式特效 */
+        .blur-text {
+            color: transparent;
+            text-shadow: 0 0 8px rgba(0,0,0,0.2);
+            transition: all 0.5s ease;
+        }
+        .focus-text {
+            color: #000;
+            background-color: #FEF08A; /* Yellow-200 */
+            padding: 0 4px;
+            border-radius: 4px;
+            font-weight: bold;
+            box-shadow: 0 0 10px #FEF08A;
+            transition: all 0.5s ease;
+        }
+
+        .animate-pop {
+            animation: pop 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        @keyframes pop {
+            0% { transform: scale(0); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        
+        /* 選項動畫 */
+        .option-enter {
+            animation: slideIn 0.3s ease-out backwards;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        // ==========================================
+        // 1. 資料庫 (1223 模擬考 - 10 題)
+        // ==========================================
+        const VOCAB_DATA = [
+            {
+                id: "Q1",
+                question: "After working hard for months, the scientist finally made an important ______ in her research.",
+                options: [
+                    { id: "A", word: "advertisement", trans: "廣告" },
+                    { id: "B", word: "discovery", trans: "發現" },
+                    { id: "C", word: "instruction", trans: "指示" },
+                    { id: "D", word: "warming", trans: "暖化" }
+                ],
+                answer: "B",
+                clues: ["scientist", "research", "finally"],
+                chunk: "make a discovery",
+                chunkTrans: "做出發現",
+                trans: "經過數月的努力，這位科學家終於在研究中取得了一項重要發現。",
+                icon: "🔬"
+            },
+            {
+                id: "Q2",
+                question: "Elsa has a ______ voice that everyone recognizes as soon as she speaks.",
+                options: [
+                    { id: "A", word: "narrow", trans: "狹窄的" },
+                    { id: "B", word: "polite", trans: "有禮貌的" },
+                    { id: "C", word: "regular", trans: "規律的" },
+                    { id: "D", word: "unique", trans: "獨特的" }
+                ],
+                answer: "D",
+                clues: ["recognizes", "as soon as", "she speaks"],
+                chunk: "unique voice",
+                chunkTrans: "獨特的聲音",
+                trans: "Elsa 擁有一副獨特的嗓音，她一開口大家就認得出來。",
+                icon: "🎤"
+            },
+            {
+                id: "Q3",
+                question: "The host was ______ to offer a banquet with many local and international dishes.",
+                options: [
+                    { id: "A", word: "aware", trans: "意識到的" },
+                    { id: "B", word: "generous", trans: "慷慨的" },
+                    { id: "C", word: "harmful", trans: "有害的" },
+                    { id: "D", word: "strict", trans: "嚴格的" }
+                ],
+                answer: "B",
+                clues: ["banquet", "many dishes", "offer"],
+                chunk: "generous to offer",
+                chunkTrans: "慷慨地提供",
+                trans: "這位主人非常慷慨，舉辦了一場包含許多當地與國際美食的宴會。",
+                icon: "🍽️"
+            },
+            {
+                id: "Q4",
+                question: "Peter’s failure to arrive on time ______ the meeting and caused a delay longer than scheduled.",
+                options: [
+                    { id: "A", word: "bullied", trans: "霸凌" },
+                    { id: "B", word: "interrupted", trans: "打斷" },
+                    { id: "C", word: "managed", trans: "管理" },
+                    { id: "D", word: "revealed", trans: "揭露" }
+                ],
+                answer: "B",
+                clues: ["failure to arrive", "caused a delay"],
+                chunk: "interrupted the meeting",
+                chunkTrans: "打斷了會議",
+                trans: "Peter 未能準時到達打斷了會議，並導致延遲比預期還久。",
+                icon: "✋"
+            },
+            {
+                id: "Q5",
+                question: "Tim ______ forgot his raincoat, so he got soaked in the heavy rain.",
+                options: [
+                    { id: "A", word: "accidentally", trans: "意外地" },
+                    { id: "B", word: "carefully", trans: "小心地" },
+                    { id: "C", word: "reasonably", trans: "合理地" },
+                    { id: "D", word: "seriously", trans: "嚴肅地" }
+                ],
+                answer: "A",
+                clues: ["forgot", "soaked", "rain"],
+                chunk: "accidentally forgot",
+                chunkTrans: "不小心忘記",
+                trans: "Tim 不小心忘了帶雨衣，所以他在大雨中淋成了落湯雞。",
+                icon: "☔"
+            },
+            {
+                id: "Q6",
+                question: "We need to find a better ______ to solve this problem. The current one doesn’t work well.",
+                options: [
+                    { id: "A", word: "method", trans: "方法" },
+                    { id: "B", word: "progress", trans: "進步" },
+                    { id: "C", word: "reward", trans: "獎勵" },
+                    { id: "D", word: "view", trans: "觀點" }
+                ],
+                answer: "A",
+                clues: ["solve problem", "doesn't work"],
+                chunk: "better method",
+                chunkTrans: "更好的方法",
+                trans: "我們需要找到一個更好的方法來解決這個問題，目前的方法效果不佳。",
+                icon: "💡"
+            },
+            {
+                id: "Q7",
+                question: "The workers wore helmets and gloves to ______ themselves from getting hurt at the construction site.",
+                options: [
+                    { id: "A", word: "connect", trans: "連接" },
+                    { id: "B", word: "express", trans: "表達" },
+                    { id: "C", word: "protect", trans: "保護" },
+                    { id: "D", word: "remind", trans: "提醒" }
+                ],
+                answer: "C",
+                clues: ["helmets", "gloves", "getting hurt"],
+                chunk: "protect themselves",
+                chunkTrans: "保護他們自己",
+                trans: "工人們戴著頭盔和手套，以保護自己在工地不受到傷害。",
+                icon: "👷"
+            },
+            {
+                id: "Q8",
+                question: "I can’t ______ what this word means. Can you help me with it?",
+                options: [
+                    { id: "A", word: "back up", trans: "支持/倒車" },
+                    { id: "B", word: "figure out", trans: "弄清楚" },
+                    { id: "C", word: "give in", trans: "屈服" },
+                    { id: "D", word: "turn off", trans: "關掉" }
+                ],
+                answer: "B",
+                clues: ["what means", "help me"],
+                chunk: "figure out",
+                chunkTrans: "弄清楚/理解",
+                trans: "我弄不清楚這個字是什麼意思。你能幫我嗎？",
+                icon: "🧩"
+            },
+            {
+                id: "Q9",
+                question: "This model is very ______ (fragile) and can be easily damaged, so please handle it with care.",
+                options: [
+                    { id: "A", word: "breakable", trans: "易碎的" },
+                    { id: "B", word: "colorful", trans: "多彩的" },
+                    { id: "C", word: "ridiculous", trans: "荒謬的" },
+                    { id: "D", word: "useless", trans: "無用的" }
+                ],
+                answer: "A",
+                clues: ["easily damaged", "handle with care"],
+                chunk: "very fragile",
+                chunkTrans: "非常易碎",
+                trans: "這個模型非常易碎且容易損壞，請小心輕放。(選同義字)",
+                icon: "🏺"
+            },
+            {
+                id: "Q10",
+                question: "Please ______ (reduce) the volume of the music. It’s so loud that I am kept awake at midnight.",
+                options: [
+                    { id: "A", word: "add on", trans: "加上" },
+                    { id: "B", word: "fill out", trans: "填寫" },
+                    { id: "C", word: "make up", trans: "編造/化妝" },
+                    { id: "D", word: "turn down", trans: "關小/拒絕" }
+                ],
+                answer: "D",
+                clues: ["volume", "loud", "kept awake"],
+                chunk: "reduce volume",
+                chunkTrans: "降低音量",
+                trans: "請把音樂音量調低。太大聲了，我半夜都睡不著。(選同義字)",
+                icon: "🔊"
+            }
+        ];
+
+        // ==========================================
+        // 2. 音效管理
+        // ==========================================
+        const playSound = (type) => {
+            const AudioContext = window.AudioContext || window.webkitAudioContext;
+            if (!AudioContext) return;
+            
+            const ctx = new AudioContext();
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            
+            if (type === 'correct') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(800, ctx.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(1200, ctx.currentTime + 0.1);
+                gain.gain.setValueAtTime(0.3, ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.5);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.5);
+            } else if (type === 'wrong') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(150, ctx.currentTime);
+                osc.frequency.linearRampToValueAtTime(100, ctx.currentTime + 0.3);
+                gain.gain.setValueAtTime(0.3, ctx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.3);
+            } else if (type === 'powerup') {
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(400, ctx.currentTime);
+                osc.frequency.linearRampToValueAtTime(800, ctx.currentTime + 0.3);
+                gain.gain.setValueAtTime(0.2, ctx.currentTime);
+                gain.gain.linearRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+                osc.start();
+                osc.stop(ctx.currentTime + 0.3);
+            }
+        };
+
+        const speak = (text) => {
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = 'en-US';
+            utterance.rate = 0.9;
+            window.speechSynthesis.speak(utterance);
+        };
+
+        // ==========================================
+        // 3. React Components
+        // ==========================================
+        
+        const { useState, useEffect } = React;
+
+        const ProgressBar = ({ current, total }) => {
+            const width = `${(current / total) * 100}%`;
+            return (
+                <div className="w-full bg-blue-200 h-3 rounded-full mt-4 overflow-hidden">
+                    <div className="bg-blue-500 h-full transition-all duration-500 ease-out" style={{ width }}></div>
+                </div>
+            );
+        };
+
+        const LifelineButton = ({ icon, label, count, onClick, disabled, color }) => {
+            return (
+                <button 
+                    onClick={onClick}
+                    disabled={disabled || count <= 0}
+                    className={`flex flex-col items-center justify-center p-2 rounded-xl border-b-4 transition-all active:border-b-0 active:translate-y-1 w-full
+                        ${disabled || count <= 0 
+                            ? 'bg-gray-200 border-gray-300 text-gray-400 cursor-not-allowed' 
+                            : `${color} border-opacity-70 text-white shadow-md hover:brightness-110`
+                        }
+                    `}
+                >
+                    <div className="text-xl mb-1">{icon}</div>
+                    <div className="text-[10px] font-bold uppercase">{label}</div>
+                    <div className="text-xs bg-black/20 px-2 rounded-full mt-1">x{count}</div>
+                </button>
+            );
+        };
+
+        const App = () => {
+            const [gameState, setGameState] = useState('welcome'); 
+            const [name, setName] = useState('');
+            const [qIndex, setQIndex] = useState(0);
+            const [score, setScore] = useState(0);
+            const [combo, setCombo] = useState(0);
+            const [wrongList, setWrongList] = useState([]);
+            
+            // 道具狀態
+            const [clueActive, setClueActive] = useState(false);
+            const [fiftyActive, setFiftyActive] = useState(false);
+            const [showChineseHint, setShowChineseHint] = useState(false);
+            const [disabledOptions, setDisabledOptions] = useState([]);
+            
+            // 道具數量
+            const [clueCount, setClueCount] = useState(3);
+            const [fiftyCount, setFiftyCount] = useState(2);
+            const [chineseHintCount, setChineseHintCount] = useState(5);
+
+            const [feedback, setFeedback] = useState(null); 
+            const [showChunk, setShowChunk] = useState(false);
+
+            const currentQ = VOCAB_DATA[qIndex];
+
+            const startGame = () => {
+                if (!name.trim()) {
+                    alert("請輸入名字!");
+                    return;
+                }
+                setGameState('playing');
+                setQIndex(0);
+                setScore(0);
+                setCombo(0);
+                setWrongList([]);
+                setClueCount(3);
+                setFiftyCount(2);
+                setChineseHintCount(5);
+                resetRound();
+                playSound('powerup');
+            };
+
+            const resetRound = () => {
+                setClueActive(false);
+                setFiftyActive(false);
+                setShowChineseHint(false);
+                setDisabledOptions([]);
+                setFeedback(null);
+                setShowChunk(false);
+            };
+
+            const handleUseClue = () => {
+                if (clueCount > 0 && !clueActive) {
+                    setClueActive(true);
+                    setClueCount(c => c - 1);
+                    playSound('powerup');
+                }
+            };
+
+            const handleUseFifty = () => {
+                if (fiftyCount > 0 && !fiftyActive) {
+                    setFiftyActive(true);
+                    setFiftyCount(c => c - 1);
+                    playSound('powerup');
+                    
+                    const wrongOptionIds = currentQ.options
+                        .filter(o => o.id !== currentQ.answer)
+                        .map(o => o.id);
+                    
+                    const shuffled = wrongOptionIds.sort(() => 0.5 - Math.random());
+                    setDisabledOptions(shuffled.slice(0, 2));
+                }
+            };
+
+            const handleUseChineseHint = () => {
+                if (chineseHintCount > 0 && !showChineseHint) {
+                    setShowChineseHint(true);
+                    setChineseHintCount(c => c - 1);
+                    playSound('powerup');
+                }
+            };
+
+            const handleAnswer = (optionId) => {
+                if (feedback) return;
+
+                const isCorrect = optionId === currentQ.answer;
+
+                if (isCorrect) {
+                    setFeedback('correct');
+                    setScore(s => s + 10 + combo * 2);
+                    setCombo(c => c + 1);
+                    playSound('correct');
+                } else {
+                    setFeedback('wrong');
+                    setCombo(0);
+                    playSound('wrong');
+                    setWrongList(prev => [...prev, currentQ]);
+                }
+                
+                setShowChunk(true);
+            };
+
+            const nextQuestion = () => {
+                if (qIndex < VOCAB_DATA.length - 1) {
+                    setQIndex(prev => prev + 1);
+                    resetRound();
+                } else {
+                    setGameState('result');
+                }
+            };
+
+            const renderQuestionText = () => {
+                const parts = currentQ.question.split('_____');
+                const before = parts[0];
+                const after = parts[1];
+
+                const highlightWord = (text) => {
+                    if (!clueActive) return <span>{text}</span>;
+
+                    return text.split(' ').map((word, i) => {
+                        const cleanWord = word.replace(/[.,?!();]/g, '').toLowerCase();
+                        const isClue = currentQ.clues.some(clue => clue.toLowerCase().includes(cleanWord));
+                        
+                        return (
+                            <span key={i} className={`inline-block mr-1 transition-all duration-500 ${isClue ? 'focus-text' : 'blur-text'}`}>
+                                {word}
+                            </span>
+                        );
+                    });
+                };
+
+                return (
+                    <div className="text-xl font-medium leading-relaxed text-gray-800">
+                        {highlightWord(before)}
+                        <span className="inline-block border-b-4 border-blue-400 min-w-[60px] text-center px-2 font-bold text-blue-600 mx-1">
+                            {feedback ? currentQ.options.find(o => o.id === currentQ.answer).word : '_____'}
+                        </span>
+                        {after && highlightWord(after)}
+                    </div>
+                );
+            };
+
+            if (gameState === 'welcome') {
+                return (
+                    <div className="min-h-screen flex flex-col items-center justify-center p-6">
+                        <div className="bg-white p-8 rounded-3xl card-shadow max-w-sm w-full text-center">
+                            <div className="text-6xl mb-4">💪</div>
+                            <h1 className="text-3xl font-black text-blue-600 mb-2">Vocab Gym</h1>
+                            <p className="text-gray-500 mb-8 font-bold">統測單字特訓班 (1223 模擬考)</p>
+                            
+                            <input 
+                                type="text" 
+                                value={name}
+                                onChange={(e) => setName(e.target.value)}
+                                placeholder="輸入你的名字"
+                                className="w-full bg-gray-100 border-2 border-transparent focus:border-blue-400 rounded-xl px-4 py-3 text-center text-lg font-bold mb-4 outline-none transition-all"
+                            />
+
+                            <button onClick={startGame} className="w-full bg-blue-500 text-white font-bold py-4 rounded-xl shadow-lg border-b-4 border-blue-700 active:border-b-0 active:translate-y-1 transition-all btn-press text-xl">
+                                開始特訓！
+                            </button>
+                        </div>
+                    </div>
+                );
+            }
+
+            if (gameState === 'result') {
+                return (
+                    <div className="min-h-screen flex flex-col items-center justify-center p-6">
+                        <div className="bg-white p-8 rounded-3xl card-shadow max-w-sm w-full text-center">
+                            <h2 className="text-3xl font-black text-gray-800 mb-2">特訓完成!</h2>
+                            <p className="text-xl text-blue-500 font-bold mb-6">學員: {name}</p>
+                            
+                            <div className="bg-yellow-100 rounded-2xl p-4 mb-6">
+                                <p className="text-sm text-yellow-700 font-bold uppercase tracking-wider">Total Score</p>
+                                <p className="text-5xl font-black text-yellow-500">{score}</p>
+                            </div>
+
+                            {wrongList.length > 0 ? (
+                                <div className="text-left mb-6">
+                                    <p className="text-gray-400 font-bold mb-2 text-sm uppercase">需複習的語塊 ({wrongList.length})</p>
+                                    <div className="space-y-2 max-h-48 overflow-y-auto pr-2">
+                                        {wrongList.map(q => (
+                                            <div key={q.id} className="bg-red-50 p-3 rounded-lg border-l-4 border-red-400 flex justify-between items-center">
+                                                <div>
+                                                    <div className="flex items-center">
+                                                        <span className="text-xl mr-2">{q.icon}</span>
+                                                        <span className="font-bold text-gray-700">{q.chunk}</span>
+                                                    </div>
+                                                    <div className="text-sm text-gray-500 ml-8">{q.chunkTrans}</div>
+                                                </div>
+                                                <button onClick={() => speak(q.chunk)} className="text-gray-400 hover:text-blue-500 w-10 h-10 flex items-center justify-center rounded-full hover:bg-white hover:shadow transition-all">
+                                                    <i className="fas fa-volume-up"></i>
+                                                </button>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            ) : (
+                                <div className="mb-8 text-green-500 font-bold text-lg">
+                                    太強了！全對！ 🎉
+                                </div>
+                            )}
+
+                            <button onClick={() => window.location.reload()} className="w-full bg-gray-200 text-gray-600 font-bold py-3 rounded-xl hover:bg-gray-300 transition-all">
+                                再玩一次
+                            </button>
+                        </div>
+                    </div>
+                );
+            }
+
+            return (
+                <div className="min-h-screen flex flex-col items-center pt-6 pb-6 px-4 max-w-md mx-auto relative">
+                    <div className="w-full flex justify-between items-end mb-4 px-2">
+                        <div>
+                            <div className="text-xs font-bold text-gray-400 uppercase tracking-widest">Score</div>
+                            <div className="text-3xl font-black text-blue-600">{score}</div>
+                        </div>
+                        {combo > 1 && (
+                            <div className="text-center animate-pop">
+                                <div className="text-xs font-bold text-orange-400 uppercase tracking-widest">Combo</div>
+                                <div className="text-3xl font-black text-orange-500 italic">x{combo}</div>
+                            </div>
+                        )}
+                        <div className="text-right">
+                            <div className="text-xs font-bold text-gray-400 uppercase tracking-widest">Question</div>
+                            <div className="text-xl font-bold text-gray-600">{qIndex + 1} <span className="text-sm text-gray-400">/ {VOCAB_DATA.length}</span></div>
+                        </div>
+                    </div>
+
+                    <ProgressBar current={qIndex} total={VOCAB_DATA.length} />
+
+                    <div className="mt-6 w-full bg-white rounded-3xl p-6 card-shadow min-h-[200px] flex flex-col justify-center relative overflow-hidden">
+                        {clueActive && (
+                            <div className="absolute top-0 right-0 bg-yellow-400 text-yellow-900 text-xs font-bold px-3 py-1 rounded-bl-xl z-10">
+                                <i className="fas fa-search mr-1"></i> 偵探模式
+                            </div>
+                        )}
+                        {showChineseHint && (
+                            <div className="absolute top-0 left-0 bg-green-400 text-green-900 text-xs font-bold px-3 py-1 rounded-br-xl z-10">
+                                <i className="fas fa-language mr-1"></i> 中文提示
+                            </div>
+                        )}
+                        
+                        {renderQuestionText()}
+
+                        {/* 中譯卡：顯示全句翻譯 */}
+                        {showChineseHint && (
+                            <div className="mt-4 pt-4 border-t border-gray-100 text-gray-500 text-base font-medium animate-pop text-center">
+                                <i className="fas fa-language mr-2 text-green-500"></i>
+                                {currentQ.trans}
+                            </div>
+                        )}
+                    </div>
+
+                    <div className="w-full mt-6 grid grid-cols-2 gap-3">
+                        {currentQ.options.map((option, idx) => {
+                            const isDisabled = disabledOptions.includes(option.id);
+                            let btnClass = "bg-white text-gray-700 hover:bg-blue-50 border-gray-200";
+                            let icon = <span className="w-6 h-6 rounded-full bg-gray-100 text-gray-500 text-xs flex items-center justify-center font-bold mb-2">{option.id}</span>;
+
+                            if (feedback) {
+                                if (option.id === currentQ.answer) {
+                                    btnClass = "bg-green-100 border-green-400 text-green-800 ring-2 ring-green-200";
+                                    icon = <i className="fas fa-check-circle text-green-500 text-xl mb-2"></i>;
+                                } else if (feedback === 'wrong' && option.id === (currentQ.options.find(o => o.id === currentQ.answer)?.id)) {
+                                     // This block handles showing correct answer when wrong
+                                     btnClass = "bg-green-100 border-green-400 text-green-800 opacity-50"; 
+                                } else if (feedback === 'wrong' && !isDisabled) {
+                                     // Just a normal unselected option when wrong
+                                     btnClass = "bg-white text-gray-400 opacity-50";
+                                }
+                            } else if (isDisabled) {
+                                btnClass = "bg-gray-100 text-gray-300 cursor-not-allowed opacity-50";
+                            }
+
+                            return (
+                                <button
+                                    key={option.id}
+                                    onClick={() => !isDisabled && handleAnswer(option.id)}
+                                    disabled={!!feedback || isDisabled}
+                                    className={`w-full p-4 rounded-xl border-2 text-center font-bold transition-all flex flex-col items-center justify-center shadow-sm relative overflow-hidden option-enter
+                                        ${btnClass} 
+                                        ${(!feedback && !isDisabled) ? 'active:scale-[0.98] hover:border-blue-300' : ''}
+                                    `}
+                                    style={{animationDelay: `${idx * 0.05}s`}}
+                                >
+                                    {icon}
+                                    <span className="text-lg leading-tight">{option.word}</span>
+                                    {showChineseHint && (
+                                        <span className="mt-1 text-sm text-gray-500 font-normal bg-gray-100 px-2 py-0.5 rounded-md">
+                                            {option.trans}
+                                        </span>
+                                    )}
+                                </button>
+                            );
+                        })}
+                    </div>
+
+                    {feedback && (
+                        <div className="w-full mt-6 animate-pop">
+                            <div className={`rounded-2xl p-4 text-white shadow-lg mb-4 ${feedback === 'correct' ? 'bg-green-500' : 'bg-red-500'}`}>
+                                <div className="flex items-start">
+                                    <div className="text-4xl mr-4">{currentQ.icon}</div>
+                                    <div>
+                                        <div className="font-black text-lg mb-1">{feedback === 'correct' ? 'Correct!' : 'Oops!'}</div>
+                                        <div className="font-bold text-white/90 text-lg mb-1">{currentQ.chunk}</div>
+                                        <div className="text-sm text-white/80">{currentQ.chunkTrans}</div>
+                                    </div>
+                                    <button onClick={() => speak(currentQ.chunk)} className="ml-auto bg-white/20 hover:bg-white/30 rounded-full w-10 h-10 flex items-center justify-center transition-all">
+                                        <i className="fas fa-volume-up"></i>
+                                    </button>
+                                </div>
+                                <div className="mt-3 pt-3 border-t border-white/20 text-sm text-white/90">
+                                    {currentQ.trans}
+                                </div>
+                            </div>
+                            <button onClick={nextQuestion} className="w-full bg-blue-600 text-white font-bold py-4 rounded-xl shadow-lg hover:bg-blue-700 transition-all text-xl btn-press">
+                                {qIndex < VOCAB_DATA.length - 1 ? 'Next Question ➜' : 'See Results 🏆'}
+                            </button>
+                        </div>
+                    )}
+
+                    {!feedback && (
+                        <div className="w-full mt-8 grid grid-cols-3 gap-4">
+                            <LifelineButton 
+                                icon="🕵️" 
+                                label="偵探" 
+                                count={clueCount} 
+                                onClick={handleUseClue} 
+                                disabled={clueActive}
+                                color="bg-yellow-500 border-yellow-700"
+                            />
+                            <LifelineButton 
+                                icon="✂️" 
+                                label="50/50" 
+                                count={fiftyCount} 
+                                onClick={handleUseFifty} 
+                                disabled={fiftyActive}
+                                color="bg-purple-500 border-purple-700"
+                            />
+                            <LifelineButton 
+                                icon="㊙️" 
+                                label="翻譯" 
+                                count={chineseHintCount} 
+                                onClick={handleUseChineseHint} 
+                                disabled={showChineseHint}
+                                color="bg-green-500 border-green-700"
+                            />
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
